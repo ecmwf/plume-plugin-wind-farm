@@ -56,11 +56,14 @@ private:
 
 
 /**
- * @brief Associates a lat/lon point to wind velocity.
- * It is used to store the wind components (e.g. computed by the wind farm 
- * model) at specific locations and is not necessarily related to the grid points 
- * of the atlas wind fields.
+ * @brief Wind components at a location, e.g. computed by the wind farm model.
  *
+ * Not necessarily a grid point of the atlas wind fields.
+ *
+ * @warning Holds a reference to its LatLonPoint (a turbine or box point owned by WindFarm), not a copy: the point
+ * must outlive the WindPoint. This also makes the type non-assignable.
+ *
+ * @todo Consider collapsing WindPoint and WindSample into a single type.
  */
 class WindPoint {
 
@@ -82,6 +85,20 @@ private:
     const LatLonPoint& point_;
     double wind_u_;
     double wind_v_;
+};
+
+
+/**
+ * @brief A grid point's real (not wind-farm-model-derived) wind, as actually held by the host.
+ *
+ * Owns its values, unlike WindPoint: WindMap::windInBox() reads lat/lon/u/v straight off an atlas ArrayView,
+ * with no owned LatLonPoint to reference.
+ */
+struct WindSample {
+    double lat = 0.0;
+    double lon = 0.0;
+    double u   = 0.0;
+    double v   = 0.0;
 };
 
 }  // namespace wind_farm_plugin

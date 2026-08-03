@@ -11,8 +11,6 @@
 
 #pragma once
 
-#include <vector>
-
 #include "eckit/config/Configuration.h"
 
 #include "wfp_model.h"
@@ -21,38 +19,19 @@
 namespace wind_farm_plugin {
 
 
+/**
+ * @brief Baseline wind farm model: turbines see the undisturbed wind of the host model.
+ *
+ * All behaviour is WFPModel's own default. Power is the turbine power curve applied to the local wind at each turbine,
+ * with no wake deficit. Use it to get the power output of a farm without any assumption on its effect on the wind,
+ * or as the upper-bound reference for wake models such as Jensen. One-way only (no coupling).
+ */
 class NoWake final : public WFPModel {
 
 public:
     NoWake(const eckit::Configuration& conf);
 
-    /**
-     * @brief wind farm parametrization model to compute power output
-     *
-     * @param wMap
-     * @param windFarm
-     * @return double
-     */
-    double computePower(const WindMap& wMap, const WindFarm& windFarm) const override;
-
-    std::vector<LatLonValue> computePowerByTurbine(const WindMap& wMap,
-                                                   const WindFarm& windFarm) const override;
-
-    /**
-     * @brief Computes wind speed at given points
-     *
-     * @param avgWind
-     * @param windFarm
-     * @param points
-     * @return std::vector<WindPoint>
-     */
-    std::vector<WindPoint> computeWindAtPoints(const WindMap& wMap, const WindFarm& windFarm,
-                                               const std::vector<std::unique_ptr<LatLonPoint>>& points) const override;
-
-
     constexpr static const char* type() { return "no_wake"; }
-
-private:
 };
 
 

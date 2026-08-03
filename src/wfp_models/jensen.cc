@@ -31,17 +31,7 @@ JensenModel::JensenModel(const eckit::Configuration& conf) : WFPModel{conf}, kw_
     // do nothing
 }
 
-double JensenModel::computePower(const WindMap& wMap, const WindFarm& windFarm) const {
-
-    std::vector<LatLonValue> turbinePowers = computePowerByTurbine(wMap, windFarm);
-    return std::accumulate(turbinePowers.begin(), turbinePowers.end(), 0.0,
-                           [](double sum, const LatLonValue& turbinePower) {
-                               return sum + turbinePower.value();
-                           });
-}
-
-std::vector<LatLonValue> JensenModel::computePowerByTurbine(const WindMap& wMap,
-                                                             const WindFarm& windFarm) const {
+std::vector<WindPoint> JensenModel::computeWindAtTurbines(const WindMap& wMap, const WindFarm& windFarm) const {
 
     Log::debug() << " >>> Computing average wind speed in wind farm.." << std::endl;
 
@@ -55,30 +45,14 @@ std::vector<LatLonValue> JensenModel::computePowerByTurbine(const WindMap& wMap,
     // calculate the wind at each turbine point
     std::vector<WindPoint> windPointsAtTurbines = computeWindAtPoints(wMap, windFarm, wtLatLons);
 
-    const std::vector<std::unique_ptr<WindTurbine>>& globalTurbines = windFarm.windTurbinesGlobal();
-
-    std::vector<double> powersLocal(globalTurbines.size(), 0.0);
-    std::vector<double> powersGlobal(globalTurbines.size(), 0.0);
-    std::vector<LatLonValue> powersByTurbine(globalTurbines.size());
-
-    for (const auto& wt : globalTurbines) {
-        powersByTurbine[wt->ID()] = LatLonValue(wt->lat(), wt->lon(), 0.0);
-    }
-
-    // local power at each turbine
-    for (size_t i_wt = 0; i_wt < windPointsAtTurbines.size(); i_wt++) {
+    // WindPoint only references its point: rebind to the turbines, which unlike wtLatLons outlive this call
+    std::vector<WindPoint> windAtTurbines;
+    windAtTurbines.reserve(windTurbines.size());
+    for (size_t i_wt = 0; i_wt < windTurbines.size(); i_wt++) {
         const WindPoint& wp = windPointsAtTurbines[i_wt];
-        powersLocal[windTurbines[i_wt]->ID()] = windTurbines[i_wt]->computePower(wp.wind_u(), wp.wind_v());
+        windAtTurbines.emplace_back(*windTurbines[i_wt], wp.wind_u(), wp.wind_v());
     }
-
-    // reduce powers across ranks
-    eckit::mpi::comm().allReduce(powersLocal, powersGlobal, eckit::mpi::sum());
-
-    for (size_t i = 0; i < globalTurbines.size(); ++i) {
-        powersByTurbine[i].setValue(powersGlobal[i]);
-    }
-
-    return powersByTurbine;
+    return windAtTurbines;
 }
 
 

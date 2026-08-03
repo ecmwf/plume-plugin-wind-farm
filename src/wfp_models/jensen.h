@@ -26,18 +26,6 @@ public:
     JensenModel(const eckit::Configuration& conf);
 
     /**
-     * @brief wind farm parametrization model to compute power output
-     *
-     * @param wMap
-     * @param windFarm
-     * @return double
-     */
-    double computePower(const WindMap& wMap, const WindFarm& windFarm) const override;
-
-    std::vector<LatLonValue> computePowerByTurbine(const WindMap& wMap,
-                                                   const WindFarm& windFarm) const override;
-
-    /**
      * @brief Computes wind speed at given points
      *
      * @param avgWind
@@ -54,6 +42,9 @@ public:
      * @return constexpr const char*
      */
     static const char* type() { return "jensen"; }
+
+protected:
+    std::vector<WindPoint> computeWindAtTurbines(const WindMap& wMap, const WindFarm& windFarm) const override;
 
 private:
     // wake expansion factor
