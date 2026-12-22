@@ -30,7 +30,8 @@ namespace wind_farm_plugin {
  */
 class WindTurbinePerf {
 public:
-    WindTurbinePerf(const eckit::Configuration& config) : config_(config) {
+    WindTurbinePerf(const eckit::Configuration& config) :
+        config_(config), isCoefficient_(config_.getBool("is_coefficient")) {
         Curve_ = CurveFactory::instance().build(config_);
     };
     virtual ~WindTurbinePerf() = default;
@@ -44,6 +45,7 @@ public:
 protected:
     eckit::LocalConfiguration config_;
     std::unique_ptr<Curve> Curve_;
+    bool isCoefficient_; // Read once: a config lookup by name is too slow (e.g., for the Jensen wake loop)
 };
 
 
@@ -57,7 +59,7 @@ public:
 
     double calculate(double windSpeed, double rho, double WindTurbineRadius) const override {
         double p_value = Curve_->value(windSpeed);
-        if (config_.getBool("is_coefficient")) {
+        if (isCoefficient_) {
             double diskArea = M_PI * WindTurbineRadius * WindTurbineRadius;        
             return  p_value * 0.5 * rho * diskArea * pow(windSpeed, 3);
         } else {
@@ -67,7 +69,7 @@ public:
 
     double calculate_coeff(double windSpeed, double rho, double WindTurbineRadius) const override {
         double p_value = Curve_->value(windSpeed);
-        if (config_.getBool("is_coefficient")) {
+        if (isCoefficient_) {
             return p_value;
         } else {
             
@@ -101,7 +103,7 @@ public:
     double calculate(double windSpeed, double rho, double WindTurbineRadius) const {
         double t_value = Curve_->value(windSpeed);
         double diskArea = M_PI * WindTurbineRadius * WindTurbineRadius;
-        if (config_.getBool("is_coefficient")) {
+        if (isCoefficient_) {
             return  t_value * 0.5 * rho * diskArea * pow(windSpeed, 2);
         } else {
             return t_value;
@@ -111,7 +113,7 @@ public:
     // Calculate the thrust coefficient of the wind turbine
     double calculate_coeff(double windSpeed, double rho, double WindTurbineRadius) const {
         double t_value = Curve_->value(windSpeed);
-        if (config_.getBool("is_coefficient")) {
+        if (isCoefficient_) {
             return t_value;
         } else {
             if (windSpeed < 1e-6) {
