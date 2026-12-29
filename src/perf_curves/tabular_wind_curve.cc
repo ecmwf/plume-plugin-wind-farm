@@ -9,6 +9,8 @@
  * nor does it submit to any jurisdiction.
  */
 
+#include <algorithm>
+
 #include "utils.h"
 #include "tabular_wind_curve.h"
 #include "eckit/exception/Exceptions.h"
